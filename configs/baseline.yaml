@@ -1,0 +1,51 @@
+experiment_name: stage1_rainmotion_baseline
+seed: 123
+device: cuda:0
+
+model:
+  type: RDD_Net
+  num_channels: 3
+  base_filter: 256
+  feat: 64
+  num_stages: 3
+  n_resblock: 2   # 2 matches official main.py & weights/*.pth; set 3 for 30.69MB eval_derain.py variant
+  nFrames: 7
+  scale_factor: 4
+
+data:
+  rainmotion_root: ./RainMotion
+  patch_size: 128
+  nFrames: 7
+  data_augmentation: true
+  allow_vflip: false   # preserve physical falling rain direction
+  allow_rot180: false  # preserve falling rain direction
+  num_workers: 0       # safe on Windows
+  # Fresh random windows per epoch via RandomSampler; 0 = all 1760 windows
+  max_train_windows_per_epoch: 600
+  val_stride: 4        # evaluate 160 representative windows across all 40 Test sequences
+
+training:
+  batch_size: 4
+  grad_accum_steps: 1  # 150 optimizer steps/epoch
+  use_amp: true
+  epochs: 36           # run epochs 7..36, resumable up to 500
+  lr: 0.0001
+  weight_decay: 0.00005
+  grad_clip_norm: 0.5
+  lr_decay_step: 25
+  lr_decay_gamma: 0.5
+  val_interval: 3
+  save_interval: 5
+  early_stopping_patience: 24
+  log_interval_steps: 15
+
+losses:
+  w_bg: 1.0
+  w_rain: 1.0
+  w_motion: 1.0
+  motion_scale: 0.025  # scale raw [-40, 40] motion vectors into [-1, 1] to prevent recurrent activation explosion
+
+paths:
+  checkpoint_dir: ./checkpoints/stage1_rainmotion
+  log_dir: ./logs/stage1_rainmotion
+  results_dir: ./results/stage1_rainmotion

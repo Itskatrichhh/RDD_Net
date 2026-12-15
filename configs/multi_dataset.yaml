@@ -1,0 +1,62 @@
+experiment_name: stage2_multidataset_generalization
+seed: 123
+device: cuda:0
+
+model:
+  type: RDD_Net
+  num_channels: 3
+  base_filter: 256
+  feat: 64
+  num_stages: 3
+  n_resblock: 2
+  nFrames: 7
+  scale_factor: 4
+  init_checkpoint: ./checkpoints/stage1_rainmotion/latest.pth
+
+data:
+  patch_size: 128
+  nFrames: 7
+  data_augmentation: true
+  num_workers: 0
+  samples_per_epoch: 600
+  sampling_proportions:
+    rainmotion: 0.35
+    rainsyn: 0.25         # RainSynLight25 + RainSynComplex25
+    irde_synth: 0.25      # IRDE_Temporal_Synth (rgb/mwir/swir/snir) + Custom_Simulation
+    nturain: 0.15         # NTURain train (scene-deduped wrt RainMotion val/test)
+  domain_aware_sampling: true
+  paths:
+    rainmotion_root: ./RainMotion
+    rainsyn_light_root: ./processed_data/RainSynLight25
+    rainsyn_complex_root: ./processed_data/RainSynComplex25
+    nturain_root: ./processed_data/NTURain
+    irde_synth_root: ./processed_data/IRDE_Temporal_Synth
+    custom_sim_root: .
+    drdo_real_root: ./DRDO_real
+
+training:
+  batch_size: 4
+  grad_accum_steps: 1
+  use_amp: true
+  epochs: 20
+  lr: 0.00008
+  weight_decay: 0.00005
+  grad_clip_norm: 0.5
+  lr_decay_step: 12
+  lr_decay_gamma: 0.25
+  val_interval: 4
+  save_interval: 5
+  log_interval_steps: 15
+
+losses:
+  w_bg: 1.0
+  w_rain: 0.5          # supervised when rs-* exists, else masked out cleanly
+  w_motion: 0.5        # supervised when motion map exists, else masked out cleanly
+  motion_scale: 0.025  # scale raw [-40, 40] motion vectors into [-1, 1]
+  w_temporal: 0.05     # controlled temporal consistency loss on adjacent clean predictions
+  w_edge: 0.05         # Sobel edge preservation loss
+
+paths:
+  checkpoint_dir: ./checkpoints/stage2_multidataset
+  log_dir: ./logs/stage2_multidataset
+  results_dir: ./results/stage2_multidataset
