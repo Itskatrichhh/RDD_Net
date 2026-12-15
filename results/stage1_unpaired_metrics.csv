@@ -1,0 +1,5 @@
+dataset,modality,n_seqs,flicker_input,flicker_pred,warp_mse_input,warp_mse_pred
+DRDO_real_CCD,CCD,4,0.02044,0.01574,0.00349,0.002156
+DRDO_real_MWIR,MWIR,4,0.02703,0.02204,0.008784,0.006159
+DRDO_real_SNIR,SNIR,4,0.04241,0.03617,0.017826,0.014822
+DRDO_real_SWIR,SWIR,4,0.03403,0.02795,0.014608,0.011186
